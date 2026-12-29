@@ -80,7 +80,9 @@ class SymantecMessagingGatewayConnector(BaseConnector):
 
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
 
-    def _make_rest_call(self, endpoint, action_result, headers=None, params=None, data=None, method="get"):
+    def _make_rest_call(
+        self, endpoint, action_result, headers=None, params=None, data=None, method="get"
+    ):
         config = self.get_config()
 
         resp_json = None
@@ -88,12 +90,20 @@ class SymantecMessagingGatewayConnector(BaseConnector):
         try:
             request_func = getattr(self._session, method)
         except AttributeError:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json)
+            return RetVal(
+                action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json
+            )
 
         url = self._base_url + endpoint
 
         try:
-            r = request_func(url, data=data, headers=headers, verify=config.get("verify_server_cert", True), params=params)
+            r = request_func(
+                url,
+                data=data,
+                headers=headers,
+                verify=config.get("verify_server_cert", True),
+                params=params,
+            )
         except Exception as e:
             error = str(e)
             password = config.get("password")
@@ -102,7 +112,12 @@ class SymantecMessagingGatewayConnector(BaseConnector):
                 error = error.replace(requests.utils.quote(password, safe=""), "********")
                 error = error.replace(password, "********")
             error = error.replace("{", "{{").replace("}", "}}")
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Error Connecting to server. Details: {error}"), resp_json)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, f"Error Connecting to server. Details: {error}"
+                ),
+                resp_json,
+            )
 
         if not r:
             return self._process_html_response(r, action_result)
@@ -114,16 +129,23 @@ class SymantecMessagingGatewayConnector(BaseConnector):
         try:
             soup = BeautifulSoup(response.text, "html.parser")
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Could not parse the server response while {operation}: {e!s}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Could not parse the server response while {operation}: {e!s}"
+            )
 
         if soup.find("input", {"name": "lastlogin"}) is not None:
-            return action_result.set_status(phantom.APP_ERROR, f"Session expired while {operation}: server returned the login page")
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                f"Session expired while {operation}: server returned the login page",
+            )
 
         error_tag = soup.select_one(".errorMessage, .errorMessageText")
         if error_tag is not None:
             error_text = error_tag.get_text(" ", strip=True) or "unspecified error"
             error_text = error_text.replace("{", "{{").replace("}", "}}")
-            return action_result.set_status(phantom.APP_ERROR, f"Server rejected the request while {operation}: {error_text}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Server rejected the request while {operation}: {error_text}"
+            )
 
         return phantom.APP_SUCCESS
 
@@ -138,12 +160,18 @@ class SymantecMessagingGatewayConnector(BaseConnector):
         soup = BeautifulSoup(resp.text, "html.parser")
         found_tag = soup.find("input", {"name": "lastlogin"})
         if not found_tag:
-            return action_result.set_status(phantom.APP_ERROR, "Could not find last login time in viewLogin response")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Could not find last login time in viewLogin response"
+            )
         lastlogin = found_tag["value"]
 
         config = self.get_config()
 
-        data = {"lastlogin": lastlogin, "username": config["username"], "password": config["password"]}
+        data = {
+            "lastlogin": lastlogin,
+            "username": config["username"],
+            "password": config["password"],
+        }
 
         ret_val, resp = self._make_rest_call("/login.do", action_result, data=data, method="post")
 
@@ -153,7 +181,9 @@ class SymantecMessagingGatewayConnector(BaseConnector):
         soup = BeautifulSoup(resp.text, "html.parser")
         found_tag = soup.find("input", {"name": "symantec.brightmail.key.TOKEN"})
         if not found_tag:
-            return action_result.set_status(phantom.APP_ERROR, "Could not find token in login response")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Could not find token in login response"
+            )
         self._token = found_tag["value"]
 
         return phantom.APP_SUCCESS
@@ -178,7 +208,9 @@ class SymantecMessagingGatewayConnector(BaseConnector):
             self.debug_print("Login Failed")
             return action_result.get_status()
 
-        ret_val, _resp = self._make_rest_call("/reputation/sender-group/viewSenderGroup.do?view=badSenders", action_result)
+        ret_val, _resp = self._make_rest_call(
+            "/reputation/sender-group/viewSenderGroup.do?view=badSenders", action_result
+        )
         if phantom.is_fail(ret_val):
             return ret_val
 
@@ -187,17 +219,31 @@ class SymantecMessagingGatewayConnector(BaseConnector):
         else:
             sender_group = "1|3"
 
-        params = {"symantec.brightmail.key.TOKEN": self._token, "view": "badSenders", "selectedSenderGroups": sender_group}
-        ret_val, _resp = self._make_rest_call("/reputation/sender-group/viewSenderGroup.do", action_result, params=params)
+        params = {
+            "symantec.brightmail.key.TOKEN": self._token,
+            "view": "badSenders",
+            "selectedSenderGroups": sender_group,
+        }
+        ret_val, _resp = self._make_rest_call(
+            "/reputation/sender-group/viewSenderGroup.do", action_result, params=params
+        )
         if phantom.is_fail(ret_val):
             return ret_val
 
-        ret_val, _resp = self._make_rest_call("/reputation/sender-group/addSender.do", action_result, params=params)
+        ret_val, _resp = self._make_rest_call(
+            "/reputation/sender-group/addSender.do", action_result, params=params
+        )
         if phantom.is_fail(ret_val):
             return ret_val
 
-        params = {"symantec.brightmail.key.TOKEN": self._token, "addEditSenders": item, "view": "badSenders"}
-        ret_val, resp = self._make_rest_call("/reputation/sender-group/saveSender.do", action_result, params=params)
+        params = {
+            "symantec.brightmail.key.TOKEN": self._token,
+            "addEditSenders": item,
+            "view": "badSenders",
+        }
+        ret_val, resp = self._make_rest_call(
+            "/reputation/sender-group/saveSender.do", action_result, params=params
+        )
         if phantom.is_fail(ret_val):
             return ret_val
         ret_val = self._verify_ui_response(resp, action_result, "saving the sender entry")
@@ -205,21 +251,27 @@ class SymantecMessagingGatewayConnector(BaseConnector):
             return ret_val
 
         params = {"symantec.brightmail.key.TOKEN": self._token, "view": "badSenders"}
-        ret_val, resp = self._make_rest_call("/reputation/sender-group/saveGroup.do", action_result, params=params)
+        ret_val, resp = self._make_rest_call(
+            "/reputation/sender-group/saveGroup.do", action_result, params=params
+        )
         if phantom.is_fail(ret_val):
             return ret_val
         ret_val = self._verify_ui_response(resp, action_result, "saving the sender group")
         if phantom.is_fail(ret_val):
             return ret_val
 
-        return action_result.set_status(phantom.APP_SUCCESS, f"Successfully blocklisted {item_type}")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, f"Successfully blocklisted {item_type}"
+        )
 
     def _unblocklist_item(self, action_result, item, item_type):
         if phantom.is_fail(self._login(action_result)):
             self.debug_print("Login Failed")
             return action_result.get_status()
 
-        ret_val, resp = self._make_rest_call("/reputation/sender-group/viewSenderGroup.do?view=badSenders", action_result)
+        ret_val, resp = self._make_rest_call(
+            "/reputation/sender-group/viewSenderGroup.do?view=badSenders", action_result
+        )
         if phantom.is_fail(ret_val):
             return ret_val
 
@@ -228,8 +280,14 @@ class SymantecMessagingGatewayConnector(BaseConnector):
         else:
             sender_group = "1|3"
 
-        params = {"symantec.brightmail.key.TOKEN": self._token, "view": "badSenders", "selectedSenderGroups": sender_group}
-        ret_val, resp = self._make_rest_call("/reputation/sender-group/viewSenderGroup.do", action_result, params=params)
+        params = {
+            "symantec.brightmail.key.TOKEN": self._token,
+            "view": "badSenders",
+            "selectedSenderGroups": sender_group,
+        }
+        ret_val, resp = self._make_rest_call(
+            "/reputation/sender-group/viewSenderGroup.do", action_result, params=params
+        )
         if phantom.is_fail(ret_val):
             return ret_val
 
@@ -239,7 +297,9 @@ class SymantecMessagingGatewayConnector(BaseConnector):
             "selectedSenderGroups": sender_group,
             "entriesPerPage": 500,
         }
-        ret_val, resp = self._make_rest_call("/reputation/sender-group/changePageSize.do", action_result, params=params)
+        ret_val, resp = self._make_rest_call(
+            "/reputation/sender-group/changePageSize.do", action_result, params=params
+        )
         if phantom.is_fail(ret_val):
             return ret_val
 
@@ -256,12 +316,16 @@ class SymantecMessagingGatewayConnector(BaseConnector):
             soup = BeautifulSoup(resp.text, "html.parser")
             member_table = soup.find("table", {"id": "membersList"})
             if not member_table:
-                return action_result.set_status(phantom.APP_ERROR, "Could not find member list table")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Could not find member list table"
+                )
 
             item_id = None
             member_tags = member_table.find_all("tr")
             if not member_tags:
-                return action_result.set_status(phantom.APP_ERROR, "Could not find any items in bad senders list")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Could not find any items in bad senders list"
+                )
             for tag in member_tags:
                 cell_values = [cell.get_text(" ", strip=True) for cell in tag.find_all("td")]
                 if item in cell_values:
@@ -277,7 +341,9 @@ class SymantecMessagingGatewayConnector(BaseConnector):
 
             next_button = soup.find("button", {"id": "nextButton"})
             if next_button is None:
-                return action_result.set_status(phantom.APP_ERROR, "Could not determine whether another member-list page exists")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Could not determine whether another member-list page exists"
+                )
             if "disabled" in next_button.attrs:
                 break
 
@@ -288,13 +354,18 @@ class SymantecMessagingGatewayConnector(BaseConnector):
                 "entriesPerPage": 500,
                 "pageNumber": cur_page,
             }
-            ret_val, resp = self._make_rest_call("/reputation/sender-group/viewNextPage.do", action_result, params=params)
+            ret_val, resp = self._make_rest_call(
+                "/reputation/sender-group/viewNextPage.do", action_result, params=params
+            )
             if phantom.is_fail(ret_val):
                 return ret_val
             cur_page += 1
 
         if not found:
-            return action_result.set_status(phantom.APP_SUCCESS, "Given value not found in blocklist. Item cannot be unblocklisted.")
+            return action_result.set_status(
+                phantom.APP_SUCCESS,
+                "Given value not found in blocklist. Item cannot be unblocklisted.",
+            )
 
         params = {
             "symantec.brightmail.key.TOKEN": self._token,
@@ -302,7 +373,9 @@ class SymantecMessagingGatewayConnector(BaseConnector):
             "view": "badSenders",
             "selectedSenderGroups": sender_group,
         }
-        ret_val, resp = self._make_rest_call("/reputation/sender-group/deleteSender.do", action_result, params=params)
+        ret_val, resp = self._make_rest_call(
+            "/reputation/sender-group/deleteSender.do", action_result, params=params
+        )
         if phantom.is_fail(ret_val):
             return ret_val
         ret_val = self._verify_ui_response(resp, action_result, "deleting the sender entry")
@@ -310,14 +383,18 @@ class SymantecMessagingGatewayConnector(BaseConnector):
             return ret_val
 
         params = {"symantec.brightmail.key.TOKEN": self._token, "view": "badSenders"}
-        ret_val, resp = self._make_rest_call("/reputation/sender-group/saveGroup.do", action_result, params=params)
+        ret_val, resp = self._make_rest_call(
+            "/reputation/sender-group/saveGroup.do", action_result, params=params
+        )
         if phantom.is_fail(ret_val):
             return ret_val
         ret_val = self._verify_ui_response(resp, action_result, "saving the sender group")
         if phantom.is_fail(ret_val):
             return ret_val
 
-        return action_result.set_status(phantom.APP_SUCCESS, f"Successfully unblocklisted {item_type}")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, f"Successfully unblocklisted {item_type}"
+        )
 
     def _handle_blocklist_email(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
@@ -357,7 +434,10 @@ class SymantecMessagingGatewayConnector(BaseConnector):
         try:
             return RetVal(phantom.APP_SUCCESS, idna.encode(domain, uts46=True).decode("ascii"))
         except idna.IDNAError:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, "Please provide a valid domain name"), None)
+            return RetVal(
+                action_result.set_status(phantom.APP_ERROR, "Please provide a valid domain name"),
+                None,
+            )
 
     def _handle_blocklist_ip(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
@@ -409,7 +489,9 @@ if __name__ == "__main__":
     argparser.add_argument("input_test_json", help="Input Test JSON file")
     argparser.add_argument("-u", "--username", help="username", required=False)
     argparser.add_argument("-p", "--password", help="password", required=False)
-    argparser.add_argument("-v", "--verify", action="store_true", help="verify", required=False, default=False)
+    argparser.add_argument(
+        "-v", "--verify", action="store_true", help="verify", required=False, default=False
+    )
 
     args = argparser.parse_args()
     session_id = None
@@ -441,7 +523,13 @@ if __name__ == "__main__":
             headers["Referer"] = login_url
 
             print("Logging into Platform to get the session id")
-            r2 = requests.post(login_url, verify=verify, timeout=DEFAULT_REQUEST_TIMEOUT, data=data, headers=headers)
+            r2 = requests.post(
+                login_url,
+                verify=verify,
+                timeout=DEFAULT_REQUEST_TIMEOUT,
+                data=data,
+                headers=headers,
+            )
         except Exception as e:
             print("Unable to get session id from the platfrom. Error: " + str(e))
             sys.exit(1)
