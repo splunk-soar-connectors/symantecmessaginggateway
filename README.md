@@ -1,7 +1,7 @@
 # Symantec Messaging Gateway
 
 Publisher: Splunk <br>
-Connector Version: 3.0.1 <br>
+Connector Version: 3.0.2 <br>
 Product Vendor: Symantec <br>
 Product Name: Messaging Gateway <br>
 Minimum Product Version: 7.0.0
