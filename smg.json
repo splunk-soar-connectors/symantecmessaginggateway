@@ -14,8 +14,8 @@
     "utctime_updated": "2026-07-21T13:57:03.642771Z",
     "package_name": "phantom_symantecmessaginggateway",
     "main_module": "smg_connector.py",
-    "min_phantom_version": "5.2.0",
-    "python_version": "3.9, 3.13",
+    "min_phantom_version": "7.0.0",
+    "python_version": "3.13",
     "fips_compliant": true,
     "app_wizard_version": "1.0.0",
     "latest_tested_versions": [
@@ -546,9 +546,6 @@
             "versions": "EQ(*)"
         }
     ],
-    "pip39_dependencies": {
-        "wheel": []
-    },
     "pip313_dependencies": {
         "wheel": []
     }

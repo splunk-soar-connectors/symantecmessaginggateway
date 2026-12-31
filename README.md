@@ -4,7 +4,7 @@ Publisher: Splunk <br>
 Connector Version: 3.0.1 <br>
 Product Vendor: Symantec <br>
 Product Name: Messaging Gateway <br>
-Minimum Product Version: 5.2.0
+Minimum Product Version: 7.0.0
 
 This app integrates with an instance of Symantec Messaging Gateway to perform containment and corrective actions
 
