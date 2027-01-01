@@ -1,4 +1,4 @@
-# File: smg_connector.py
+# This source file is smg_connector.py.
 #
 # Copyright (c) 2018-2026 Splunk Inc.
 #
@@ -477,11 +477,8 @@ class SymantecMessagingGatewayConnector(BaseConnector):
 
 
 if __name__ == "__main__":
-    # import pudb
     import argparse
     import sys
-
-    # pudb.set_trace()
 
     argparser = argparse.ArgumentParser()
 
